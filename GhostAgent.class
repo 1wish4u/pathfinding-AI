@@ -1,0 +1,127 @@
+package path.agent;
+
+import java.awt.Point;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.PriorityQueue;
+
+import path.PathFinderApp;
+import path.level.Level;
+/**
+ * The AStar Agent method considers both the path cost so far, and the heuristic 
+ * to prioritize nodes. 
+ * the focus is to find the most optimal path  
+ * 
+ */
+public class AStarAgent extends PathAgent{
+
+	//constructor
+	public AStarAgent(Level lvl) {
+		super(lvl);
+		// TODO Auto-generated constructor stub
+	}
+
+	
+	/**
+	 * unique approach to create paths is a A star 
+	 * Finds path from start to goal with A star search
+	 * we use a priority queue , prioritizing nodes with lowest estimation
+	 * 
+	 * 
+	 * g is our cost from start to current node
+	 * h is a heuristic estimate of the cost from current to our goal
+	 * 
+	 * we start by adding the start to our priority queue, explores nodes with lowest
+	 * f values, acquire neighbors, repeats, if lower than neighbor value it is added
+	 * to queue until our goal is reached.
+	 */
+	@Override
+	public List<Point> findPath() {
+		// TODO Auto-generated method stub
+		assert start != null;
+		assert goal != null;
+		
+		// Priority queue based on fval
+        PriorityQueue<Node> fringe = new PriorityQueue<>();
+        HashSet<Point> visited = new HashSet<>();
+        
+        Node root = new Node(start,null,null);
+        this.root = root;
+        fringe.add(root);
+        
+        while(!fringe.isEmpty()) {
+        	Node current = fringe.poll();
+        	
+        	System.out.println("Current = " + current.getState());
+        	//trouble shoot 
+        	
+        	//if current state equals the goal, it will assign the current path
+        	if(current.getState().equals(goal)) {
+        		System.out.println("Goal = " + goal);
+        		path = pathFromNode(current);//allows the path to be displayed 
+        		return path;
+        	}
+        	
+        	visited.add(current.getState());
+        	
+        	//inspects actions N,S,E,W 
+        	for(Action action : Action.values()) {
+        		Point neighbor = getNeighbor(current.getState(),action);
+        		
+                //if loop makes sure neighbor node is valid, not inside anything on the GUI 
+        		if(neighbor != null && !visited.contains(neighbor) && level.isValid(neighbor)) {
+        			
+        			double g = current.getCost() + current.getState().distance(neighbor); //current cost
+        			double h = heuristic(neighbor,goal); //goal cost
+        			double f = g + h; //estimated cost
+        			Node child = new Node(neighbor,current,action);
+        			
+        			child.setCost(g);
+        			child.setFval(f);
+        			current.getChildren().add(child);
+        			fringe.add(child);
+        			
+        		}
+        	}
+        }
+        
+        //path failed 
+		return Collections.emptyList();
+	}
+	
+	/**
+	 * this function simply estimates the distance to the goal 
+	 * @param p1
+	 * @param p2
+	 * @return
+	 */
+	private double heuristic(Point p1, Point p2) {
+		return Math.abs(p1.x-p2.x) + Math.abs(p1.y-p2.y);
+		
+	}
+	
+	/**
+	 * this function helps determine the next point from the current action 
+	 * @param state
+	 * @param action
+	 * @return
+	 */
+	private Point getNeighbor(Point state, Action action) {
+        int x = state.x;
+        int y = state.y;
+
+        switch (action) {
+            case N: return new Point(x, y - PathFinderApp.STRIDE);
+            case S: return new Point(x, y + PathFinderApp.STRIDE);
+            case E: return new Point(x + PathFinderApp.STRIDE, y);
+            case W: return new Point(x - PathFinderApp.STRIDE, y);
+            default: return null;
+        }
+    }
+	
+	@Override
+    public String toString() {
+        return "A star Agent";
+    }
+}

@@ -1,0 +1,123 @@
+package path.agent;
+
+import java.awt.Point;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
+import java.util.Queue;
+
+import path.PathFinderApp;
+import path.level.Level;
+
+
+/**
+ * Breadth First Agent class inherits the PathAgent class to successfully create a BFS path
+ * FindPath method is responsible for creating the fringe, creating the visited data structures, we begin by checking if 
+ * the current fringe reaches goal, at first it wont so it goes to dequeue the next node and refers to it as current and then acquire its children, rinse repeat
+ * until the path that gets to the goal is acquired 
+ */
+public class BreadthFirstAgent extends PathAgent{
+
+//constructor
+	public BreadthFirstAgent(Level lvl) {
+		super(lvl);
+	}
+	/**
+	 * 
+	 * We use a regular queue for the fringe and a hashset for the visited, these are the most
+	 * optimal data structures to execute the BFS
+	 * 
+	 * BFS prioritizes finding the shortest path from start to goal and explores all possible paths
+	 * 
+	 * FIFO Queue prevents revisiting nodes !!
+	 * 
+	 * creates a search tree which will return the path once our goal is found
+	 */
+	@Override
+	public List<Point> findPath() {
+		//assert means it will verify that start and goal is NOT null, necessary to properly start the BFS search
+		assert start != null;
+		assert goal!= null;
+		
+		Queue<Node> fringe = new LinkedList<Node>();
+		
+		HashSet<Point>visited = new HashSet<Point>();	
+		
+		Node startNode = new Node(start, null,null);
+		
+		//initialize root
+		this.root = startNode;
+	
+		
+		fringe.add(startNode);
+		visited.add(start);
+		//create a node to refer to as the start, then add it 
+		
+		while(!fringe.isEmpty()) {
+			Node current = fringe.poll();
+			
+			System.out.println("current = " +current.getState());
+			
+			//loop verifies that the current state equals goal, if it
+			if(current.getState().equals(goal)) {
+				System.out.println("Goal found = " + goal);
+				path = pathFromNode(current);
+//				System.out.println("Path :" + path);
+			    return path;
+		    }
+			
+			//create movements, neighbor, and child 
+			//mark child/neighbor as visited 
+			for(Action action : Action.values()) {
+				Point neighbor = getNeighbor(current.getState(),action);
+				
+				//Print out the current state of the path 
+				if(neighbor != null && !visited.contains(neighbor)&& level.isValid(neighbor)) { //validate that neighbor is inbound, and not in visited
+					System.out.println(neighbor);
+					visited.add(neighbor);
+					Node child = new Node(neighbor,current,action);//create child 
+					
+					current.getChildren().add(child);
+					
+					fringe.add(child);
+
+				}
+			}
+			visited.add(current.getState());
+		}
+		//no path found
+		System.out.println("empty");
+		return Collections.emptyList();
+	}
+	
+	
+	
+	/**
+	 * this function helps determine the next point from the current action 
+	 * @param state
+	 * @param action
+	 * @return
+	 */
+	
+	private Point getNeighbor(Point state, Action action) {
+        int x = state.x;
+        int y = state.y;
+
+        switch (action) {
+            case N: return new Point(x, y - PathFinderApp.STRIDE);
+            case S: return new Point(x, y + PathFinderApp.STRIDE);
+            case E: return new Point(x + PathFinderApp.STRIDE, y);
+            case W: return new Point(x - PathFinderApp.STRIDE, y);
+            default: return null;
+        }
+    }
+	
+	
+	public String toString() {
+		return "Breadth First Agent";
+	}
+}
